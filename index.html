@@ -65,6 +65,19 @@
   }
   .btn-sm:active { transform: scale(0.96); }
 
+  /* Audio Warning Banner (Only shown if OS blocks audio) */
+  .audio-alert {
+    display: none;
+    background: rgba(255, 59, 48, 0.18);
+    border-bottom: 1px solid var(--danger);
+    color: #ffb4ab;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 14px;
+    text-align: center;
+  }
+  .audio-alert.show { display: block; }
+
   /* Main Layout */
   .app-container {
     display: flex;
@@ -88,15 +101,36 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 6px;
   }
-  .sidebar-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .sidebar-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .sidebar-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-reorder {
+    background: #101217;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 5px 9px;
+    border-radius: 14px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-reorder.active {
+    background: var(--warn);
+    color: #000;
+    border-color: var(--warn);
+  }
   .btn-add-song {
     background: var(--spotify);
     color: #000;
     border: none;
     padding: 5px 10px;
     border-radius: 14px;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
     cursor: pointer;
   }
@@ -171,11 +205,11 @@
   }
   .song-del:hover { color: var(--danger); border-color: var(--danger); }
 
-  /* Spotify-style Drag Handle */
+  /* Spotify-style Drag Handle (Hidden unless reorder mode is ON) */
   .drag-handle {
     width: 28px;
     height: 28px;
-    display: flex;
+    display: none;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -184,16 +218,21 @@
     touch-action: none;
     padding: 4px;
     border-radius: 4px;
+    background: rgba(255, 190, 11, 0.12);
+    border: 1px solid rgba(255, 190, 11, 0.4);
+  }
+  .reorder-mode .drag-handle {
+    display: flex;
   }
   .drag-handle:active {
     cursor: grabbing;
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 190, 11, 0.25);
   }
   .drag-handle span {
     display: block;
     width: 14px;
     height: 2px;
-    background: var(--muted);
+    background: var(--warn);
     border-radius: 1px;
   }
 
@@ -421,6 +460,10 @@
     border-color: var(--warn);
     color: var(--warn);
   }
+  .shortcut-hint {
+    font-size: 11px;
+    color: var(--muted);
+  }
 
   /* Sections Timeline */
   .sections-header {
@@ -428,8 +471,14 @@
     justify-content: space-between;
     align-items: center;
     margin-top: 4px;
+    gap: 8px;
   }
   .sections-title { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .sections-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
   .btn-add-sec {
     background: var(--panel);
     color: var(--accent);
@@ -465,7 +514,7 @@
   .sec-card.dragging {
     opacity: 0.9;
     background: #232834;
-    border-color: var(--accent);
+    border-color: var(--warn);
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
     transform: scale(1.01);
     z-index: 100;
@@ -617,6 +666,7 @@
   .mobile-menu-btn { display: none; }
   @media (max-width: 768px) {
     .mobile-menu-btn { display: inline-block; }
+    .shortcut-hint { display: none; }
     .sidebar {
       position: fixed;
       top: 45px;
@@ -642,12 +692,19 @@
   </div>
 </header>
 
+<div class="audio-alert" id="audioAlert">
+  音が出ない場合はマナーモード解除・音量確認、または右上のメニューから「Safari / Chromeで開く」を選択してください
+</div>
+
 <div class="app-container">
   <!-- Playlist Sidebar -->
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <span class="sidebar-title">SETLIST / 曲一覧</span>
-      <button class="btn-add-song" onclick="addNewSong()">+ 曲を追加</button>
+      <div class="sidebar-btns">
+        <button class="btn-reorder" id="songReorderBtn" onclick="toggleSongReorder()">並び替え</button>
+        <button class="btn-add-song" onclick="addNewSong()">+ 曲を追加</button>
+      </div>
     </div>
     <div class="song-list" id="songList"></div>
   </aside>
@@ -686,12 +743,16 @@
         <button class="btn-play" id="playBtn" onclick="togglePlay()">START</button>
         <button class="btn-count active" id="countInBtn" onclick="toggleCountIn()">プリカウント: ON</button>
       </div>
+      <div class="shortcut-hint">PC操作: スペースキーでスタート / ストップ</div>
     </div>
 
     <!-- Sections List -->
     <div class="sections-header">
       <span class="sections-title">セクション構成（拍子・BPM・アクセント）</span>
-      <button class="btn-add-sec" onclick="addSection()">+ セクション追加</button>
+      <div class="sections-btns">
+        <button class="btn-reorder" id="secReorderBtn" onclick="toggleSecReorder()">並び替え</button>
+        <button class="btn-add-sec" onclick="addSection()">+ セクション追加</button>
+      </div>
     </div>
     <div class="section-list" id="sectionList"></div>
   </main>
@@ -723,8 +784,9 @@ const defaultSongs = [
 
 let songs = JSON.parse(localStorage.getItem('drum_click_songs_v2')) || defaultSongs;
 let currentSongIndex = 0;
+let isSongReorderMode = false;
+let isSecReorderMode = false;
 
-// Migrate old data if missing beats/accents
 songs.forEach(s => {
   s.sections.forEach(sec => {
     if (!sec.beats) sec.beats = 4;
@@ -738,36 +800,105 @@ function saveSongs() {
   localStorage.setItem('drum_click_songs_v2', JSON.stringify(songs));
 }
 
-// --- Web Audio Engine ---
+// --- Bulletproof Web Audio Engine (Instant First-Tap Unlock) ---
 let audioCtx = null;
 let panNode = null;
 let panValue = 0;
 let isPlaying = false;
 let useCountIn = true;
+let wakeLock = null;
+let audioUnlocked = false;
 
 let currentSecIdx = 0;
 let currentBar = 1;
-let currentBeat = 0; // 0-indexed
+let currentBeat = 0;
 let isCountingIn = false;
 let countInBeat = 0;
 let nextNoteTime = 0;
 let timerID = null;
 
-function initAudio() {
-  if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    panNode = audioCtx.createStereoPanner();
-    panNode.pan.value = panValue;
-    panNode.connect(audioCtx.destination);
-  }
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume();
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  } catch (e) {}
+}
+
+function releaseWakeLock() {
+  if (wakeLock) {
+    wakeLock.release().catch(() => {});
+    wakeLock = null;
   }
 }
 
+function createAudioEngine() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) {
+    document.getElementById('audioAlert').classList.add('show');
+    return null;
+  }
+
+  if (!audioCtx || audioCtx.state === 'closed') {
+    audioCtx = new AudioContextClass();
+    panNode = null;
+    audioUnlocked = false;
+  }
+
+  if (!panNode) {
+    if (typeof audioCtx.createStereoPanner === 'function') {
+      panNode = audioCtx.createStereoPanner();
+      panNode.pan.value = panValue;
+      panNode.connect(audioCtx.destination);
+    } else {
+      panNode = audioCtx.createGain();
+      panNode.connect(audioCtx.destination);
+    }
+  }
+
+  return audioCtx;
+}
+
+// Synchronous unlock inside user gesture (touchstart / click / keydown)
+function unlockAudioSync() {
+  const ctx = createAudioEngine();
+  if (!ctx) return;
+
+  if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+    ctx.resume().catch(() => {});
+  }
+
+  if (!audioUnlocked) {
+    try {
+      // Play a 1-sample silent buffer immediately to force iOS/Android hardware unlock
+      const buffer = ctx.createBuffer(1, 1, 22050);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      source.start(0);
+      audioUnlocked = true;
+    } catch (e) {}
+  }
+}
+
+// Unlock audio on ANY first touch/click anywhere on the screen
+['touchstart', 'pointerdown', 'click'].forEach(evt => {
+  document.addEventListener(evt, unlockAudioSync, { passive: true });
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    unlockAudioSync();
+    if (isPlaying) requestWakeLock();
+  }
+});
+
 function setPan(val) {
   panValue = val;
-  if (panNode) panNode.pan.value = val;
+  if (panNode && panNode.pan) {
+    panNode.pan.setValueAtTime(val, audioCtx ? audioCtx.currentTime : 0);
+  }
   document.getElementById('panL').classList.toggle('active', val === -1);
   document.getElementById('panC').classList.toggle('active', val === 0);
   document.getElementById('panR').classList.toggle('active', val === 1);
@@ -775,33 +906,35 @@ function setPan(val) {
 
 // Play Click Sound (level: 2=Accent, 1=Normal, 0=Mute)
 function playClickSound(time, level) {
-  if (level === 0) return; // Mute
+  if (level === 0 || !audioCtx || !panNode) return;
+  const playAt = Math.max(time, audioCtx.currentTime);
+
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
 
   osc.type = 'triangle';
   if (level === 2) {
-    osc.frequency.setValueAtTime(1600, time);
-    osc.frequency.exponentialRampToValueAtTime(900, time + 0.04);
-    gain.gain.setValueAtTime(0.9, time);
+    osc.frequency.setValueAtTime(1600, playAt);
+    osc.frequency.exponentialRampToValueAtTime(900, playAt + 0.04);
+    gain.gain.setValueAtTime(0.95, playAt);
   } else {
-    osc.frequency.setValueAtTime(950, time);
-    osc.frequency.exponentialRampToValueAtTime(550, time + 0.04);
-    gain.gain.setValueAtTime(0.5, time);
+    osc.frequency.setValueAtTime(950, playAt);
+    osc.frequency.exponentialRampToValueAtTime(550, playAt + 0.04);
+    gain.gain.setValueAtTime(0.55, playAt);
   }
 
-  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.001, playAt + 0.055);
 
   osc.connect(gain);
   gain.connect(panNode);
 
-  osc.start(time);
-  osc.stop(time + 0.055);
+  osc.start(playAt);
+  osc.stop(playAt + 0.06);
 }
 
 // Visual Flash
-function triggerVisualBeat(beatIndex, secObj, barNum, isCount) {
-  const delay = Math.max(0, (nextNoteTime - audioCtx.currentTime) * 1000);
+function triggerVisualBeat(beatIndex, secObj, barNum, isCount, scheduledTime) {
+  const delay = Math.max(0, (scheduledTime - audioCtx.currentTime) * 1000);
   setTimeout(() => {
     if (!isPlaying) return;
 
@@ -818,7 +951,6 @@ function triggerVisualBeat(beatIndex, secObj, barNum, isCount) {
       document.getElementById('totalBars').textContent = secObj.bars;
     }
 
-    // Re-render beat lamps if count changed
     const lampsContainer = document.getElementById('beatLamps');
     if (lampsContainer.children.length !== secObj.beats) {
       renderBeatLamps(secObj);
@@ -833,17 +965,27 @@ function triggerVisualBeat(beatIndex, secObj, barNum, isCount) {
 }
 
 function scheduler() {
+  if (!isPlaying) return;
   const song = songs[currentSongIndex];
   if (!song || song.sections.length === 0) return;
 
-  while (nextNoteTime < audioCtx.currentTime + 0.1) {
+  if (audioCtx.state !== 'running') {
+    audioCtx.resume().catch(() => {});
+  }
+
+  if (nextNoteTime < audioCtx.currentTime - 0.15) {
+    nextNoteTime = audioCtx.currentTime + 0.02;
+  }
+
+  while (nextNoteTime < audioCtx.currentTime + 0.12) {
     const sec = song.sections[currentSecIdx];
     const secondsPerBeat = 60.0 / sec.bpm;
+    const noteTime = nextNoteTime;
 
     if (isCountingIn) {
       const level = sec.accents[countInBeat] !== undefined ? sec.accents[countInBeat] : (countInBeat === 0 ? 2 : 1);
-      playClickSound(nextNoteTime, level === 0 ? 1 : level); // Count-in always audible
-      triggerVisualBeat(countInBeat, sec, 0, true);
+      playClickSound(noteTime, level === 0 ? 1 : level);
+      triggerVisualBeat(countInBeat, sec, 0, true, noteTime);
 
       nextNoteTime += secondsPerBeat;
       countInBeat++;
@@ -854,8 +996,8 @@ function scheduler() {
       }
     } else {
       const level = sec.accents[currentBeat] !== undefined ? sec.accents[currentBeat] : 1;
-      playClickSound(nextNoteTime, level);
-      triggerVisualBeat(currentBeat, sec, currentBar, false);
+      playClickSound(noteTime, level);
+      triggerVisualBeat(currentBeat, sec, currentBar, false, noteTime);
 
       nextNoteTime += secondsPerBeat;
       currentBeat++;
@@ -867,7 +1009,6 @@ function scheduler() {
           currentBar = 1;
           currentSecIdx++;
           if (currentSecIdx >= song.sections.length) {
-            // End of song -> Stop
             setTimeout(() => stopPlay(), Math.max(0, (nextNoteTime - audioCtx.currentTime) * 1000));
             return;
           }
@@ -875,7 +1016,7 @@ function scheduler() {
       }
     }
   }
-  timerID = setTimeout(scheduler, 25);
+  timerID = setTimeout(scheduler, 20);
 }
 
 function togglePlay() {
@@ -886,18 +1027,36 @@ function togglePlay() {
   }
 }
 
-function startPlay(startSectionIndex = 0) {
+async function startPlay(startSectionIndex = 0) {
   const song = songs[currentSongIndex];
   if (!song || song.sections.length === 0) return;
 
-  initAudio();
+  // 1. Synchronous unlock inside click/keydown event
+  unlockAudioSync();
+
+  // 2. Ensure AudioContext is strictly running before scheduling first beat
+  if (audioCtx && audioCtx.state !== 'running') {
+    try {
+      await audioCtx.resume();
+    } catch (e) {}
+  }
+
+  // Check if OS/browser still refuses to run audio
+  if (!audioCtx || audioCtx.state !== 'running') {
+    document.getElementById('audioAlert').classList.add('show');
+  } else {
+    document.getElementById('audioAlert').classList.remove('show');
+  }
+
+  requestWakeLock();
+
   isPlaying = true;
   currentSecIdx = startSectionIndex;
   currentBar = 1;
   currentBeat = 0;
   isCountingIn = useCountIn;
   countInBeat = 0;
-  nextNoteTime = audioCtx.currentTime + 0.05;
+  nextNoteTime = audioCtx.currentTime + 0.03;
 
   const btn = document.getElementById('playBtn');
   btn.textContent = 'STOP';
@@ -910,6 +1069,8 @@ function startPlay(startSectionIndex = 0) {
 function stopPlay() {
   isPlaying = false;
   clearTimeout(timerID);
+  releaseWakeLock();
+
   const btn = document.getElementById('playBtn');
   btn.textContent = 'START';
   btn.classList.remove('playing');
@@ -923,6 +1084,35 @@ function toggleCountIn() {
   const btn = document.getElementById('countInBtn');
   btn.textContent = `プリカウント: ${useCountIn ? 'ON' : 'OFF'}`;
   btn.classList.toggle('active', useCountIn);
+}
+
+// --- PC Spacebar Shortcut ---
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') {
+    const activeTag = document.activeElement ? document.activeElement.tagName.toUpperCase() : '';
+    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
+      return;
+    }
+    e.preventDefault();
+    togglePlay();
+  }
+});
+
+// --- Reorder Mode Toggles ---
+function toggleSongReorder() {
+  isSongReorderMode = !isSongReorderMode;
+  const btn = document.getElementById('songReorderBtn');
+  btn.textContent = isSongReorderMode ? '完了' : '並び替え';
+  btn.classList.toggle('active', isSongReorderMode);
+  document.getElementById('songList').classList.toggle('reorder-mode', isSongReorderMode);
+}
+
+function toggleSecReorder() {
+  isSecReorderMode = !isSecReorderMode;
+  const btn = document.getElementById('secReorderBtn');
+  btn.textContent = isSecReorderMode ? '完了' : '並び替え';
+  btn.classList.toggle('active', isSecReorderMode);
+  document.getElementById('sectionList').classList.toggle('reorder-mode', isSecReorderMode);
 }
 
 // --- Spotify-style Pointer Drag & Drop Reorder ---
@@ -952,18 +1142,15 @@ function enableDragReorder(container, itemsArray, onComplete) {
           const midY = rect.top + rect.height / 2;
 
           if ((currentIndex < i && y > midY) || (currentIndex > i && y < midY)) {
-            // Swap data
             const [moved] = itemsArray.splice(currentIndex, 1);
             itemsArray.splice(i, 0, moved);
 
-            // Swap DOM visually
             if (currentIndex < i) {
               container.insertBefore(itemEl, siblings[i].nextSibling);
             } else {
               container.insertBefore(itemEl, siblings[i]);
             }
 
-            // Update dataset indices
             Array.from(container.querySelectorAll('[data-drag-index]')).forEach((el, idx) => {
               el.dataset.dragIndex = idx;
               const numBadge = el.querySelector('.order-badge');
@@ -1000,6 +1187,7 @@ function renderAll() {
 function renderSongList() {
   const list = document.getElementById('songList');
   list.innerHTML = '';
+  list.classList.toggle('reorder-mode', isSongReorderMode);
   const activeSongId = songs[currentSongIndex]?.id;
 
   songs.forEach((song, idx) => {
@@ -1027,7 +1215,6 @@ function renderSongList() {
   });
 
   enableDragReorder(list, songs, () => {
-    // Keep tracking currently selected song after reorder
     const newIdx = songs.findIndex(s => s.id === activeSongId);
     if (newIdx !== -1) currentSongIndex = newIdx;
     saveSongs();
@@ -1081,6 +1268,7 @@ function renderSections() {
   const song = songs[currentSongIndex];
   const list = document.getElementById('sectionList');
   list.innerHTML = '';
+  list.classList.toggle('reorder-mode', isSecReorderMode);
 
   song.sections.forEach((sec, idx) => {
     const card = document.createElement('div');
